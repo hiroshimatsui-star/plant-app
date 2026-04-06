@@ -1,0 +1,1337 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#0a1f12">
+<title>植物日和</title>
+<link rel="manifest" href="#" id="manifestLink">
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;700&family=Nunito:wght@300;400;600;700;800&display=swap" rel="stylesheet">
+
+<style>
+/* ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+   TOKENS & RESET
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ */
+:root {
+  --c-bg:         #0a1f12;
+  --c-bg2:        #0f2a18;
+  --c-surface:    rgba(255,255,255,.042);
+  --c-border:     rgba(116,198,157,.13);
+  --c-green-1:    #2d6a4f;
+  --c-green-2:    #40916c;
+  --c-green-3:    #74c69d;
+  --c-green-4:    #b7e4c7;
+  --c-green-5:    #d8f3dc;
+  --c-gold:       #e9c46a;
+  --c-amber:      #f4a261;
+  --c-red:        #e07a5f;
+  --c-sky:        #90e0ef;
+  --c-text-1:     #d8f3dc;
+  --c-text-2:     #b7e4c7;
+  --c-text-3:     #6b916c;
+  --c-nav:        rgba(8,20,12,.96);
+  --safe-b:       env(safe-area-inset-bottom, 0px);
+  --safe-t:       env(safe-area-inset-top, 0px);
+  --r-card:       18px;
+  --r-btn:        14px;
+  --shadow-card:  0 4px 24px rgba(0,0,0,.35);
+  --shadow-btn:   0 4px 20px rgba(64,145,108,.4);
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+html { height: 100%; overscroll-behavior: none; }
+body {
+  font-family: 'Nunito', sans-serif;
+  background: var(--c-bg);
+  color: var(--c-text-1);
+  min-height: 100vh;
+  min-height: 100dvh;
+  overflow-x: hidden;
+  overscroll-behavior: none;
+}
+button { font-family: inherit; cursor: pointer; border: none; background: none; color: inherit; }
+input  { font-family: inherit; color: inherit; }
+img    { display: block; }
+
+/* ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+   ANIMATIONS
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ */
+@keyframes float    { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-8px)} }
+@keyframes sway     { 0%,100%{transform:rotate(-6deg)scale(1)} 50%{transform:rotate(6deg)scale(1.06)} }
+@keyframes slideUp  { from{opacity:0;transform:translateY(22px)} to{opacity:1;transform:translateY(0)} }
+@keyframes sheetIn  { from{transform:translateY(100%)} to{transform:translateY(0)} }
+@keyframes fadeBlur { from{opacity:0;backdrop-filter:blur(0px)} to{opacity:1;backdrop-filter:blur(8px)} }
+@keyframes popIn    { 0%{transform:scale(.5)rotate(-12deg);opacity:0} 70%{transform:scale(1.07)rotate(2deg)} 100%{transform:scale(1)rotate(0deg);opacity:1} }
+@keyframes confetti { 0%{transform:translateY(-10px)rotate(0deg);opacity:1} 100%{transform:translateY(105vh)rotate(720deg);opacity:0} }
+@keyframes scanLine { 0%{top:6%} 100%{top:90%} }
+@keyframes pulse    { 0%,100%{opacity:1} 50%{opacity:.45} }
+@keyframes shimmer  { 0%{background-position:-200% center} 100%{background-position:200% center} }
+@keyframes ripple   { 0%{transform:scale(0);opacity:.6} 100%{transform:scale(5);opacity:0} }
+@keyframes bounce   { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-5px)} }
+
+/* ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+   LAYOUT SHELL
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ */
+#app {
+  max-width: 430px;
+  margin: 0 auto;
+  min-height: 100dvh;
+  position: relative;
+}
+
+/* Decorative bg leaves */
+.bg-leaf {
+  position: fixed; pointer-events: none; user-select: none;
+  opacity: .06; z-index: 0; animation: sway 7s ease-in-out infinite;
+}
+.bg-leaf:nth-child(1){ font-size:130px; top:-20px; left:-30px; animation-delay:0s; }
+.bg-leaf:nth-child(2){ font-size:85px;  top:32%; right:-18px; animation-delay:-2.5s; }
+.bg-leaf:nth-child(3){ font-size:105px; bottom:9%; left:7%;   animation-delay:-5s; }
+
+/* ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+   SCROLL AREA
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ */
+.scroll-area {
+  position: relative; z-index: 1;
+  padding: calc(var(--safe-t) + 56px) 0 calc(var(--safe-b) + 90px);
+  overflow-y: auto;
+  min-height: 100dvh;
+}
+
+/* ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+   HEADER
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ */
+.app-header {
+  position: fixed; top: 0; left: 50%; transform: translateX(-50%);
+  width: 100%; max-width: 430px; z-index: 50;
+  padding: calc(var(--safe-t) + 10px) 22px 10px;
+  display: flex; align-items: center; justify-content: space-between;
+  background: rgba(10,31,18,.88);
+  backdrop-filter: blur(16px);
+  border-bottom: 1px solid var(--c-border);
+}
+.header-brand { line-height: 1.1; }
+.header-brand small {
+  display: block; color: var(--c-text-3); font-size: 10px;
+  letter-spacing: 3px; text-transform: uppercase; font-weight: 600;
+}
+.header-brand h1 {
+  font-family: 'Playfair Display', serif;
+  font-size: 22px; font-weight: 700; color: var(--c-green-5);
+}
+.header-leaf { font-size: 32px; animation: float 3.2s ease-in-out infinite; }
+
+/* ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+   POINT CARD
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ */
+.point-card {
+  margin: 14px 16px;
+  border-radius: 22px;
+  padding: 20px 22px;
+  position: relative; overflow: hidden;
+  box-shadow: 0 8px 36px rgba(0,0,0,.4);
+  background: linear-gradient(135deg, #1e5c3c 0%, #2d6a4f 45%, #40916c 100%);
+}
+.point-card::before,.point-card::after {
+  content:''; position:absolute; border-radius:50%; pointer-events:none;
+}
+.point-card::before { width:130px;height:130px; top:-35px;right:-35px; background:rgba(255,255,255,.06); }
+.point-card::after  { width:85px; height:85px;  bottom:-25px;right:40px; background:rgba(255,255,255,.04); }
+
+.pc-rank {
+  display: inline-flex; align-items: center; gap: 6px;
+  background: rgba(255,255,255,.1); border-radius: 100px;
+  padding: 3px 12px; font-size: 11px; font-weight: 700;
+  color: rgba(255,255,255,.88); letter-spacing: .8px; margin-bottom: 10px;
+}
+.pc-pts-row { display: flex; align-items: baseline; gap: 8px; margin-bottom: 14px; }
+.pc-pts-num {
+  font-family: 'Playfair Display', serif;
+  font-size: 52px; font-weight: 700; color: #fff; line-height: 1;
+}
+.pc-pts-unit { color: rgba(255,255,255,.72); font-size: 15px; font-weight: 700; }
+
+.pc-bar-track { height: 8px; background: rgba(0,0,0,.22); border-radius: 100px; overflow: hidden; }
+.pc-bar-fill  {
+  height: 100%; border-radius: 100px; position: relative;
+  transition: width .7s cubic-bezier(.34,1.56,.64,1);
+  background: linear-gradient(90deg, #b7e4c7, #fff);
+  background-size: 200% auto;
+  animation: shimmer 2.4s linear infinite;
+}
+.pc-bar-fill::after {
+  content:''; position:absolute; right:0; top:50%; transform:translateY(-50%);
+  width:13px; height:13px; border-radius:50%; background:#fff;
+  box-shadow:0 0 8px rgba(255,255,255,.9);
+}
+.pc-meta { display:flex; justify-content:space-between; margin-top:7px; color:rgba(255,255,255,.58); font-size:11px; }
+
+/* ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+   SECTION TITLE
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ */
+.section-head {
+  display: flex; align-items: center; gap: 10px;
+  padding: 4px 20px 10px;
+}
+.section-head h2 {
+  font-family: 'Playfair Display', serif;
+  font-size: 17px; font-weight: 700; color: var(--c-green-4);
+}
+.section-head .sh-line {
+  flex: 1; height: 1px;
+  background: linear-gradient(90deg, rgba(116,198,157,.3), transparent);
+}
+.section-head .sh-count { color: var(--c-text-3); font-size: 11px; }
+
+/* ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+   ADD BUTTON
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ */
+.add-btn {
+  display: flex; align-items: center; justify-content: center; gap: 9px;
+  width: calc(100% - 32px); margin: 0 16px 16px;
+  padding: 14px;
+  border: 2px dashed rgba(116,198,157,.38);
+  border-radius: var(--r-card);
+  color: var(--c-green-3); font-size: 14px; font-weight: 700;
+  transition: all .22s;
+}
+.add-btn:active { transform: scale(.97); }
+.add-btn:hover  { background: rgba(116,198,157,.06); border-color: var(--c-green-3); }
+
+/* ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+   PLANT CARDS
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ */
+.plant-list { padding: 0 16px; display: flex; flex-direction: column; gap: 11px; }
+.plant-card {
+  background: var(--c-surface);
+  border: 1px solid var(--c-border);
+  border-radius: var(--r-card);
+  padding: 15px;
+  cursor: pointer;
+  transition: transform .18s, background .18s;
+  animation: slideUp .4s ease both;
+}
+.plant-card:active { transform: scale(.975); }
+.plant-card:hover  { background: rgba(255,255,255,.066); }
+
+.pc-row1 { display: flex; align-items: center; gap: 12px; margin-bottom: 11px; }
+.pc-thumb {
+  width: 54px; height: 54px; border-radius: 14px; flex-shrink: 0;
+  overflow: hidden; background: rgba(255,255,255,.06);
+  display: flex; align-items: center; justify-content: center;
+}
+.pc-thumb img  { width:100%; height:100%; object-fit:cover; }
+.pc-thumb span { font-size: 28px; }
+
+.pc-meta-col { flex: 1; min-width: 0; }
+.pc-name    { color: var(--c-text-2); font-size: 15px; font-weight: 700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.pc-species { color: var(--c-text-3); font-size: 11px; font-style: italic; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+
+.status-pill {
+  flex-shrink: 0; padding: 4px 10px; border-radius: 100px;
+  font-size: 10px; font-weight: 800; letter-spacing: .4px;
+}
+.s-ok   { background:rgba(116,198,157,.18); color:#74c69d; border:1px solid rgba(116,198,157,.3); }
+.s-warn { background:rgba(233,196,106,.18); color:#e9c46a; border:1px solid rgba(233,196,106,.3); }
+.s-dry  { background:rgba(224,122,95,.18);  color:#e07a5f; border:1px solid rgba(224,122,95,.3); }
+
+.pc-row2 { display:flex; align-items:center; justify-content:space-between; }
+.pc-lastwater { color: var(--c-text-3); font-size: 11px; display:flex; align-items:center; gap:4px; }
+.dryness-dots { display:flex; gap:4px; align-items:center; }
+.dot {
+  width: 8px; height: 8px; border-radius: 50%;
+  transition: background .3s;
+}
+
+/* ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+   EMPTY STATE
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ */
+.empty {
+  text-align: center; padding: 48px 24px; color: var(--c-text-3);
+}
+.empty .ei { font-size: 56px; opacity: .38; margin-bottom: 12px; }
+.empty p   { font-size: 14px; line-height: 1.65; }
+
+/* ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+   BOTTOM SHEET OVERLAY
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ */
+.overlay {
+  position: fixed; inset: 0; z-index: 100;
+  background: rgba(0,0,0,.7);
+  backdrop-filter: blur(7px);
+  display: flex; align-items: flex-end; justify-content: center;
+  animation: fadeBlur .25s ease;
+}
+.sheet {
+  width: 100%; max-width: 430px;
+  max-height: 91dvh; overflow-y: auto;
+  background: linear-gradient(160deg, #0d2417 0%, #0a1c12 100%);
+  border: 1px solid rgba(116,198,157,.18);
+  border-radius: 26px 26px 0 0;
+  animation: sheetIn .34s cubic-bezier(.34,1.15,.64,1);
+  position: relative;
+  padding-bottom: calc(var(--safe-b) + 12px);
+  -webkit-overflow-scrolling: touch;
+}
+.sheet-handle {
+  width: 40px; height: 4px; border-radius: 2px;
+  background: rgba(255,255,255,.12);
+  margin: 14px auto 6px;
+}
+.sheet-close {
+  position: absolute; top: 14px; right: 16px;
+  width: 32px; height: 32px; border-radius: 50%;
+  background: rgba(255,255,255,.09);
+  display: flex; align-items: center; justify-content: center;
+  color: var(--c-green-3); font-size: 19px; line-height: 1;
+  font-weight: 300;
+}
+
+/* ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+   DETAIL SHEET
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ */
+.detail-hero { text-align: center; padding: 10px 0 20px; }
+.detail-thumb {
+  width: 90px; height: 90px; border-radius: 20px; overflow: hidden;
+  margin: 0 auto 10px;
+  background: rgba(255,255,255,.06);
+  display: flex; align-items: center; justify-content: center;
+}
+.detail-thumb img  { width:100%; height:100%; object-fit:cover; }
+.detail-thumb span { font-size: 50px; animation: float 3s ease-in-out infinite; }
+.detail-name    { font-family:'Playfair Display',serif; font-size:26px; font-weight:700; color:var(--c-green-5); }
+.detail-species { color:var(--c-text-3); font-size:13px; font-style:italic; margin-top:2px; }
+
+.stat-grid { display:grid; grid-template-columns:1fr 1fr; gap:10px; padding:0 18px 12px; }
+.stat-card {
+  background:var(--c-surface); border:1px solid var(--c-border);
+  border-radius:15px; padding:14px;
+}
+.sc-label { color:var(--c-text-3); font-size:10px; text-transform:uppercase; letter-spacing:1.6px; margin-bottom:4px; }
+.sc-value { color:var(--c-green-4); font-weight:700; font-size:15px; }
+.sc-sub   { color:var(--c-text-3); font-size:11px; margin-top:2px; }
+
+.diag-card { margin:0 18px 14px; border-radius:16px; padding:16px; }
+.diag-ok   { background:rgba(116,198,157,.1); border:1px solid rgba(116,198,157,.22); }
+.diag-warn { background:rgba(233,196,106,.1); border:1px solid rgba(233,196,106,.22); }
+.diag-dry  { background:rgba(224,122,95,.1);  border:1px solid rgba(224,122,95,.22);  }
+
+.diag-label { color:var(--c-text-3); font-size:10px; text-transform:uppercase; letter-spacing:1.6px; margin-bottom:10px; }
+.diag-meter { display:flex; gap:4px; margin-bottom:10px; }
+.diag-seg   { flex:1; height:11px; border-radius:4px; background:rgba(255,255,255,.07); transition:background .4s; }
+.diag-msg   { font-size:13px; font-weight:600; color:var(--c-text-2); line-height:1.5; }
+
+.notes-card {
+  margin:0 18px 16px; border-radius:15px; padding:14px;
+  background:var(--c-surface); border:1px solid var(--c-border);
+}
+.notes-label { color:var(--c-text-3); font-size:10px; text-transform:uppercase; letter-spacing:1.6px; margin-bottom:6px; }
+.notes-txt   { color:var(--c-text-2); font-size:13px; line-height:1.65; }
+.notes-tags  { display:flex; gap:8px; flex-wrap:wrap; margin-top:10px; }
+.notes-tag   {
+  padding:4px 10px; border-radius:100px; font-size:11px; font-weight:600;
+  background:rgba(255,255,255,.07); color:var(--c-text-3);
+  border:1px solid rgba(255,255,255,.08);
+}
+
+.water-btn-wrap { padding: 0 18px; }
+.water-btn {
+  width: 100%; padding: 17px;
+  border-radius: 16px; font-size: 16px; font-weight: 800;
+  color: #fff;
+  background: linear-gradient(135deg, var(--c-green-1), var(--c-green-2));
+  box-shadow: var(--shadow-btn);
+  transition: transform .15s;
+  display: flex; align-items: center; justify-content: center; gap: 10px;
+  position: relative; overflow: hidden;
+}
+.water-btn:active { transform: scale(.96); }
+.water-btn .wi { font-size: 22px; animation: bounce 1.6s ease-in-out infinite; }
+.water-btn-del {
+  width:100%; margin-top:10px; padding:12px;
+  border-radius:13px; font-size:13px; font-weight:700;
+  color:rgba(224,122,95,.7); border:1px solid rgba(224,122,95,.2);
+  transition:all .2s;
+}
+.water-btn-del:active { background:rgba(224,122,95,.08); }
+
+/* ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+   CAMERA / IDENTIFY SHEET
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ */
+.cam-title { font-family:'Playfair Display',serif; font-size:21px; font-weight:700; color:var(--c-green-5); padding:8px 22px 14px; }
+.cam-preview {
+  margin:0 18px 14px;
+  border-radius:18px; overflow:hidden;
+  border: 2px dashed rgba(116,198,157,.3);
+  aspect-ratio:4/3; position:relative;
+  display:flex; flex-direction:column; align-items:center; justify-content:center; gap:10px;
+  cursor:pointer; transition:border-color .2s, background .2s;
+  background: rgba(255,255,255,.03);
+}
+.cam-preview:hover { border-color:rgba(116,198,157,.55); background:rgba(116,198,157,.05); }
+.cam-preview img.cam-img { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; }
+.cam-icon   { font-size:52px; color:var(--c-green-3); opacity:.55; }
+.cam-hint   { color:var(--c-text-3); font-size:13px; text-align:center; }
+.cam-hint small { display:block; font-size:11px; margin-top:2px; opacity:.7; }
+
+/* Scan animation */
+.scan-overlay {
+  position:absolute; inset:0; background:rgba(116,198,157,.04);
+  display:flex; flex-direction:column; justify-content:flex-start;
+}
+.scan-line {
+  position:absolute; left:0; right:0; height:2px;
+  background:linear-gradient(90deg,transparent,var(--c-green-3),transparent);
+  animation:scanLine 1.7s ease-in-out infinite;
+}
+.scan-corners::before,.scan-corners::after {
+  content:''; position:absolute; width:24px; height:24px;
+  border:2px solid var(--c-green-3);
+}
+.scan-corners::before { top:10px; left:10px; border-right:none; border-bottom:none; border-radius:3px 0 0 0; }
+.scan-corners::after  { bottom:10px; right:10px; border-left:none; border-top:none; border-radius:0 0 3px 0; }
+
+.cam-subtitle { padding:0 22px; color:var(--c-text-3); font-size:11px; margin-bottom:14px; text-align:center; }
+
+/* Result card */
+.result-card {
+  margin:0 18px 14px; border-radius:16px; padding:16px;
+  background:linear-gradient(135deg,rgba(64,145,108,.15),rgba(45,106,79,.15));
+  border:1px solid rgba(116,198,157,.28);
+  animation:slideUp .35s ease;
+}
+.rc-header { display:flex; align-items:center; gap:12px; margin-bottom:10px; }
+.rc-emoji  { font-size:38px; }
+.rc-name   { color:var(--c-green-5); font-size:18px; font-weight:700; line-height:1.2; }
+.rc-sci    { color:var(--c-text-3); font-size:11px; font-style:italic; }
+.rc-conf   { margin-left:auto; background:rgba(255,255,255,.1); border-radius:100px; padding:3px 10px; font-size:11px; color:var(--c-text-2); font-weight:700; }
+.rc-desc   { color:var(--c-text-2); font-size:12px; line-height:1.6; margin-bottom:10px; }
+.rc-tags   { display:flex; gap:7px; flex-wrap:wrap; }
+.rc-tag    { background:rgba(255,255,255,.07); border:1px solid rgba(255,255,255,.09); border-radius:100px; padding:3px 10px; font-size:10px; color:var(--c-text-3); font-weight:600; }
+
+/* Credit badge */
+.plantnet-credit {
+  display:inline-flex; align-items:center; gap:5px;
+  background:rgba(144,224,239,.1); border:1px solid rgba(144,224,239,.2);
+  border-radius:100px; padding:3px 10px; font-size:10px;
+  color:var(--c-sky); font-weight:600; margin-bottom:14px;
+}
+
+/* Input & buttons */
+.field-label { padding:0 22px; color:var(--c-text-3); font-size:10px; text-transform:uppercase; letter-spacing:1.5px; margin-bottom:5px; }
+.text-input {
+  width:calc(100% - 36px); margin:0 18px 12px;
+  padding:13px 15px; border-radius:13px;
+  background:rgba(255,255,255,.055); border:1px solid rgba(116,198,157,.18);
+  color:var(--c-text-1); font-size:14px; outline:none;
+  transition:border-color .2s;
+}
+.text-input:focus { border-color:rgba(116,198,157,.5); }
+.text-input::placeholder { color:var(--c-text-3); }
+
+.primary-btn {
+  width:calc(100% - 36px); margin:0 18px;
+  padding:16px; border-radius:16px;
+  font-size:15px; font-weight:800; color:#fff;
+  background:linear-gradient(135deg,var(--c-green-1),var(--c-green-2));
+  box-shadow:var(--shadow-btn);
+  transition:transform .15s;
+}
+.primary-btn:active { transform:scale(.97); }
+.primary-btn:disabled { opacity:.4; cursor:not-allowed; transform:none; }
+.ghost-btn {
+  width:calc(100% - 36px); margin:8px 18px 0;
+  padding:12px; border-radius:13px; font-size:13px;
+  color:var(--c-text-3); font-weight:700;
+  transition:color .2s;
+}
+.ghost-btn:hover { color:var(--c-green-3); }
+
+/* Loader dots */
+.loader { display:flex; justify-content:center; gap:7px; padding:24px 0; }
+.loader-dot {
+  width:9px; height:9px; border-radius:50%;
+  background:var(--c-green-3);
+}
+
+/* Error */
+.error-state { text-align:center; padding:30px 22px; }
+.error-state .ei { font-size:48px; margin-bottom:10px; }
+.error-state h3  { color:var(--c-red); font-size:16px; font-weight:700; margin-bottom:6px; }
+.error-state p   { color:var(--c-text-3); font-size:13px; line-height:1.6; margin-bottom:20px; }
+
+/* ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+   CELEBRATION
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ */
+.celeb-overlay {
+  position:fixed; inset:0; z-index:200;
+  background:rgba(0,0,0,.85); backdrop-filter:blur(10px);
+  display:flex; align-items:center; justify-content:center; padding:24px;
+  animation:fadeBlur .3s ease;
+}
+.celeb-card {
+  width:100%; max-width:320px; border-radius:28px;
+  padding:36px 30px; text-align:center;
+  background:linear-gradient(160deg,#183c28,#2d6a4f);
+  border:2px solid rgba(116,198,157,.4);
+  box-shadow:0 20px 60px rgba(0,0,0,.6);
+  animation:popIn .5s cubic-bezier(.34,1.56,.64,1);
+}
+.celeb-emoji  { font-size:68px; display:block; margin-bottom:14px; }
+.celeb-title  { font-family:'Playfair Display',serif; font-size:26px; font-weight:700; color:#fff; margin-bottom:8px; }
+.celeb-msg    { color:var(--c-green-3); font-size:14px; line-height:1.6; margin-bottom:14px; }
+.celeb-pts    { font-family:'Playfair Display',serif; font-size:19px; color:var(--c-gold); font-weight:700; margin-bottom:22px; }
+.celeb-close  {
+  width:100%; padding:13px; border-radius:13px; font-size:14px; font-weight:800;
+  color:#fff; background:rgba(255,255,255,.13); border:1px solid rgba(255,255,255,.2);
+  transition:background .2s;
+}
+.celeb-close:hover { background:rgba(255,255,255,.22); }
+
+/* Confetti container */
+#confetti { position:fixed; inset:0; z-index:199; pointer-events:none; overflow:hidden; }
+
+/* ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+   TAB BAR
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ */
+.tab-bar {
+  position:fixed; bottom:0; left:50%; transform:translateX(-50%);
+  width:100%; max-width:430px; z-index:50;
+  display:flex;
+  background:var(--c-nav);
+  backdrop-filter:blur(20px);
+  border-top:1px solid rgba(116,198,157,.1);
+  padding:10px 0 calc(var(--safe-b) + 8px);
+}
+.tab-item {
+  flex:1; display:flex; flex-direction:column; align-items:center; gap:3px;
+  padding:4px 0; opacity:.38; transition:opacity .2s;
+}
+.tab-item.active { opacity:1; }
+.tab-icon  { font-size:22px; }
+.tab-label { font-size:10px; color:var(--c-green-3); font-weight:700; letter-spacing:.5px; }
+
+/* ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+   STATS VIEW
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ */
+.stats-grid { display:grid; grid-template-columns:1fr 1fr; gap:10px; padding:0 16px; }
+.stats-card {
+  background:var(--c-surface); border:1px solid var(--c-border);
+  border-radius:var(--r-card); padding:16px;
+}
+.stats-card .sl { color:var(--c-text-3); font-size:10px; text-transform:uppercase; letter-spacing:1.5px; }
+.stats-card .sv { color:var(--c-green-4); font-size:22px; font-weight:800; margin-top:4px; }
+
+/* API info box */
+.api-info {
+  margin:14px 16px 0;
+  padding:14px 16px;
+  background:rgba(144,224,239,.07);
+  border:1px solid rgba(144,224,239,.18);
+  border-radius:14px;
+  color:var(--c-sky); font-size:12px; line-height:1.6;
+}
+.api-info strong { display:block; font-size:13px; margin-bottom:4px; }
+</style>
+</head>
+<body>
+
+<div id="app">
+  <!-- Background decorative leaves -->
+  <span class="bg-leaf">🌿</span>
+  <span class="bg-leaf">🍃</span>
+  <span class="bg-leaf">🌱</span>
+
+  <!-- Fixed header -->
+  <header class="app-header">
+    <div class="header-brand">
+      <small>My Garden</small>
+      <h1>植物日和</h1>
+    </div>
+    <div class="header-leaf">🌿</div>
+  </header>
+
+  <!-- Main scroll area -->
+  <div class="scroll-area" id="scrollArea">
+
+    <!-- Point card -->
+    <div class="point-card" id="pointCard">
+      <div class="pc-rank" id="rankBadge">🌱 はじめての一歩</div>
+      <div class="pc-pts-row">
+        <div class="pc-pts-num" id="ptsNum">0</div>
+        <div class="pc-pts-unit">water points</div>
+      </div>
+      <div class="pc-bar-track">
+        <div class="pc-bar-fill" id="ptsBar" style="width:0%"></div>
+      </div>
+      <div class="pc-meta">
+        <span>💧 水やりで +1 point</span>
+        <span id="ptsMeta">次の称号まで あと10 pt</span>
+      </div>
+    </div>
+
+    <!-- Home view -->
+    <div id="viewHome">
+      <button class="add-btn" onclick="openCamera()">
+        📷 植物を撮影・識別して追加
+      </button>
+
+      <div class="section-head">
+        <h2>🌱 あなたの植物たち</h2>
+        <div class="sh-line"></div>
+        <span class="sh-count" id="plantCount">0本</span>
+      </div>
+
+      <div class="plant-list" id="plantList">
+        <div class="empty">
+          <div class="ei">🪴</div>
+          <p>まだ植物がいません。<br>カメラボタンから追加してみましょう！</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Stats view -->
+    <div id="viewStats" style="display:none">
+      <div class="section-head" style="padding-top:6px">
+        <h2>📊 水やり統計</h2>
+        <div class="sh-line"></div>
+      </div>
+      <div class="stats-grid" id="statsGrid"></div>
+      <div class="api-info">
+        <strong>🌐 植物識別 — Pl@ntNet API（無料）</strong>
+        無料の植物識別APIを使用しています。月2,000回まで無料。精度は植物専門の機械学習モデルによります。
+        <br>明るい場所で花・葉・樹皮を撮影すると認識精度が上がります。
+      </div>
+    </div>
+
+  </div><!-- /scroll-area -->
+
+  <!-- Tab bar -->
+  <nav class="tab-bar">
+    <button class="tab-item active" id="tabHome" onclick="switchTab('home')">
+      <span class="tab-icon">🌿</span>
+      <span class="tab-label">HOME</span>
+    </button>
+    <button class="tab-item" id="tabCamera" onclick="openCamera()">
+      <span class="tab-icon">📷</span>
+      <span class="tab-label">識別</span>
+    </button>
+    <button class="tab-item" id="tabStats" onclick="switchTab('stats')">
+      <span class="tab-icon">📊</span>
+      <span class="tab-label">STATS</span>
+    </button>
+  </nav>
+</div>
+
+<!-- Confetti -->
+<div id="confetti"></div>
+
+<!-- ─── TEMPLATES (hidden) ─────────────────────── -->
+
+<!-- Camera / Identify Sheet -->
+<template id="tmpl-camera">
+  <div class="overlay" id="cameraOverlay" onclick="handleOverlayClick(event,'cameraOverlay')">
+    <div class="sheet">
+      <div class="sheet-handle"></div>
+      <button class="sheet-close" onclick="closeCamera()">✕</button>
+      <div class="cam-title">植物を識別する</div>
+
+      <!-- Preview -->
+      <div class="cam-preview" id="camPreview" onclick="triggerFileInput()">
+        <img class="cam-img" id="camImg" style="display:none">
+        <div id="camPlaceholder">
+          <div class="cam-icon">📷</div>
+          <div class="cam-hint">タップして撮影 / 画像を選択<small>カメラまたはギャラリーから選べます</small></div>
+        </div>
+        <!-- Scan animation (shown while identifying) -->
+        <div class="scan-overlay" id="scanAnim" style="display:none">
+          <div class="scan-line"></div>
+          <div class="scan-corners"></div>
+        </div>
+      </div>
+      <input type="file" id="fileInput" accept="image/*" capture="environment" style="display:none" onchange="handleFile(event)">
+
+      <p class="cam-subtitle">花・葉・実など植物の特徴がわかる部分を撮影してください</p>
+
+      <!-- Result area -->
+      <div id="resultArea"></div>
+
+      <!-- Nickname input (shown after result) -->
+      <div id="nickArea" style="display:none">
+        <p class="field-label">ニックネーム（任意）</p>
+        <input type="text" class="text-input" id="nickInput" placeholder="例：リビングのモンステラ">
+        <button class="primary-btn" id="saveBtn" onclick="savePlant()">🌱 庭に追加する</button>
+        <button class="ghost-btn" onclick="retryCamera()">別の画像で試す</button>
+      </div>
+    </div>
+  </div>
+</template>
+
+<!-- Detail Sheet -->
+<template id="tmpl-detail">
+  <div class="overlay" id="detailOverlay" onclick="handleOverlayClick(event,'detailOverlay')">
+    <div class="sheet">
+      <div class="sheet-handle"></div>
+      <button class="sheet-close" onclick="closeDetail()">✕</button>
+
+      <div class="detail-hero">
+        <div class="detail-thumb" id="detThumb"></div>
+        <div class="detail-name"    id="detName"></div>
+        <div class="detail-species" id="detSpecies"></div>
+      </div>
+
+      <div class="stat-grid">
+        <div class="stat-card"><div class="sc-label">最終水やり</div><div class="sc-value" id="detLastDate">—</div><div class="sc-sub" id="detLastAgo">—</div></div>
+        <div class="stat-card"><div class="sc-label">水やり間隔</div><div class="sc-value" id="detInterval">—</div><div class="sc-sub">の目安</div></div>
+        <div class="stat-card"><div class="sc-label">Water Points</div><div class="sc-value" id="detPts">—</div><div class="sc-sub">この植物分</div></div>
+        <div class="stat-card"><div class="sc-label">次の水やり</div><div class="sc-value" id="detNext">—</div><div class="sc-sub">目安</div></div>
+      </div>
+
+      <div class="diag-card" id="detDiag">
+        <div class="diag-label">🔍 乾き具合の診断</div>
+        <div class="diag-meter" id="detMeter"></div>
+        <div class="diag-msg" id="detMsg"></div>
+      </div>
+
+      <div class="notes-card" id="detNotesCard">
+        <div class="notes-label">🌿 ケアメモ</div>
+        <div class="notes-txt" id="detNotes"></div>
+        <div class="notes-tags" id="detTags"></div>
+      </div>
+
+      <div class="water-btn-wrap">
+        <button class="water-btn" id="detWaterBtn" onclick="giveWater()">
+          <span class="wi">💧</span> 水をあげる (+1 water)
+        </button>
+        <button class="water-btn-del" onclick="deletePlant()">🗑 この植物を削除</button>
+      </div>
+    </div>
+  </div>
+</template>
+
+<!-- Celebration -->
+<template id="tmpl-celeb">
+  <div class="celeb-overlay" onclick="closeCeleb()">
+    <div class="celeb-card" onclick="event.stopPropagation()">
+      <span class="celeb-emoji" id="celebEmoji">🎉</span>
+      <div class="celeb-title"  id="celebTitle">おめでとう！</div>
+      <div class="celeb-msg"    id="celebMsg"></div>
+      <div class="celeb-pts"    id="celebPts"></div>
+      <button class="celeb-close" onclick="closeCeleb()">ありがとう！🌿</button>
+    </div>
+  </div>
+</template>
+
+<!-- ─── SCRIPT ─────────────────────────────────── -->
+<script>
+'use strict';
+/* ══════════════════════════════════════════
+   CONSTANTS
+══════════════════════════════════════════ */
+const STORAGE_KEY = 'plantApp_v4';
+const SCHEMA_VER  = 4;
+// Pl@ntNet public demo key — free tier, no registration needed (2000 req/month)
+// Sign up at https://my.plantnet.org/ for higher limits (also free)
+const PLANTNET_API_KEY = '2b10XoTmSKDXA5a4oa30WBBe';
+const PLANTNET_URL = 'https://my-api.plantnet.org/v2/identify/all';
+
+const MILESTONES = [
+  { pts:10,  emoji:'🌱', title:'新芽ガーデナー！',     msg:'初の10水ポイント達成！植物たちが笑顔を向けています。',       rank:'Sprout' },
+  { pts:20,  emoji:'🌿', title:'グリーンサム！',        msg:'20水ポイント！あなたの手は植物を幸せにします。',              rank:'Green Thumb' },
+  { pts:30,  emoji:'🍀', title:'ガーデンマスター！',    msg:'30水達成！この庭は最高に美しい！',                          rank:'Garden Master' },
+  { pts:50,  emoji:'🌳', title:'フォレストキーパー！',  msg:'50水！あなたは本物の自然の守り人です。',                     rank:'Forest Keeper' },
+  { pts:100, emoji:'👑', title:'植物の王/女王！',       msg:'100水達成！植物界の伝説です！',                              rank:'Plant Royalty' },
+  { pts:200, emoji:'🌍', title:'エコレジェンド！',      msg:'200水！地球そのものに感謝されています！',                    rank:'Eco Legend' },
+];
+
+/* ══════════════════════════════════════════
+   STATE
+══════════════════════════════════════════ */
+let state = { plants:[], totalPoints:0, lastMilestone:0, version:SCHEMA_VER };
+let selectedId   = null;
+let identResult  = null;
+let currentTab   = 'home';
+
+/* ══════════════════════════════════════════
+   PERSIST
+══════════════════════════════════════════ */
+function load() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) {
+      const p = JSON.parse(raw);
+      if (p.version === SCHEMA_VER) state = p;
+    }
+  } catch(e){}
+}
+function save() {
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch(e){}
+}
+function uid() { return Date.now()+'-'+Math.random().toString(36).slice(2,8); }
+
+/* ══════════════════════════════════════════
+   DRYNESS
+══════════════════════════════════════════ */
+function dryness(plant) {
+  const days = (Date.now() - plant.lastWateredAt) / 864e5;
+  const ratio = Math.min(days / plant.waterIntervalDays, 1.15) / 1.15;
+  const n = Math.min(ratio, 1);
+  let status, label, msg;
+  if (n < 0.4) {
+    status='ok'; label='🌊 潤い十分';
+    msg=`まだ大丈夫です。次の水やりは約${Math.ceil(plant.waterIntervalDays-days)}日後が目安。`;
+  } else if (n < 0.75) {
+    status='warn'; label='☀️ 乾燥注意';
+    msg='そろそろ確認しましょう。土を触って乾いていたら水やりのサインです。';
+  } else {
+    status='dry'; label='🏜️ 水が必要！';
+    msg='水やりのタイミングです！今すぐあげてください。';
+  }
+  const daysUntil = Math.max(0, Math.ceil(plant.waterIntervalDays - days));
+  return { ratio:n, status, label, msg, daysUntil };
+}
+
+/* ══════════════════════════════════════════
+   DATE HELPERS
+══════════════════════════════════════════ */
+function fmtDate(ms) {
+  const d=new Date(ms);
+  return `${d.getFullYear()}/${String(d.getMonth()+1).padStart(2,'0')}/${String(d.getDate()).padStart(2,'0')}`;
+}
+function agoLabel(ms) {
+  const d=Math.floor((Date.now()-ms)/864e5);
+  return d===0?'今日':d===1?'昨日':`${d}日前`;
+}
+
+/* ══════════════════════════════════════════
+   RENDER — POINT CARD
+══════════════════════════════════════════ */
+function renderPoints() {
+  const pts = state.totalPoints;
+  document.getElementById('ptsNum').textContent = pts;
+  const mod = pts % 10;
+  document.getElementById('ptsBar').style.width = (mod/10*100)+'%';
+
+  const rank = [...MILESTONES].reverse().find(m=>pts>=m.pts);
+  document.getElementById('rankBadge').textContent = rank ? `${rank.emoji} ${rank.rank}` : '🌱 はじめての一歩';
+
+  const next = MILESTONES.find(m=>pts<m.pts);
+  document.getElementById('ptsMeta').textContent = next
+    ? `次の称号まで あと${next.pts-pts} pt`
+    : '🏆 全称号達成！';
+}
+
+/* ══════════════════════════════════════════
+   RENDER — PLANT LIST
+══════════════════════════════════════════ */
+function renderPlants() {
+  const list = document.getElementById('plantList');
+  document.getElementById('plantCount').textContent = state.plants.length+'本';
+
+  if (!state.plants.length) {
+    list.innerHTML = `<div class="empty"><div class="ei">🪴</div><p>まだ植物がいません。<br>カメラボタンから追加してみましょう！</p></div>`;
+    return;
+  }
+
+  // Sort driest first
+  const sorted = [...state.plants].sort((a,b)=>dryness(b).ratio - dryness(a).ratio);
+  list.innerHTML = sorted.map((p,i) => {
+    const d = dryness(p);
+    const pillCls = {ok:'s-ok',warn:'s-warn',dry:'s-dry'}[d.status];
+    const dotColor = {ok:'#74c69d',warn:'#e9c46a',dry:'#e07a5f'}[d.status];
+    const dots = Array.from({length:5},(_,j)=>{
+      const lit = j < Math.round(d.ratio*5);
+      return `<div class="dot" style="background:${lit?dotColor:'rgba(255,255,255,.1)'}"></div>`;
+    }).join('');
+    const thumb = p.imageDataUrl
+      ? `<img src="${p.imageDataUrl}" alt="">`
+      : `<span>${p.emoji}</span>`;
+    return `
+    <div class="plant-card" style="animation-delay:${i*70}ms" onclick="openDetail('${p.id}')">
+      <div class="pc-row1">
+        <div class="pc-thumb">${thumb}</div>
+        <div class="pc-meta-col">
+          <div class="pc-name">${p.name}</div>
+          <div class="pc-species">${p.species}</div>
+        </div>
+        <div class="status-pill ${pillCls}">${d.label}</div>
+      </div>
+      <div class="pc-row2">
+        <div class="pc-lastwater">💧 ${agoLabel(p.lastWateredAt)}に水やり</div>
+        <div class="dryness-dots">${dots}</div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+/* ══════════════════════════════════════════
+   RENDER — STATS
+══════════════════════════════════════════ */
+function renderStats() {
+  const total = state.plants.length;
+  const dry   = state.plants.filter(p=>dryness(p).status==='dry').length;
+  const ok    = state.plants.filter(p=>dryness(p).status==='ok').length;
+  document.getElementById('statsGrid').innerHTML = [
+    { l:'登録植物数',    v:total+'本' },
+    { l:'合計水やり回数', v:state.totalPoints+'回' },
+    { l:'今日水やりが必要', v:dry+'本' },
+    { l:'順調な植物',    v:ok+'本' },
+  ].map(({l,v})=>`
+    <div class="stats-card">
+      <div class="sl">${l}</div>
+      <div class="sv">${v}</div>
+    </div>`).join('');
+}
+
+/* ══════════════════════════════════════════
+   TAB
+══════════════════════════════════════════ */
+function switchTab(tab) {
+  currentTab = tab;
+  document.getElementById('viewHome').style.display  = tab==='home'  ? '' : 'none';
+  document.getElementById('viewStats').style.display = tab==='stats' ? '' : 'none';
+  document.querySelectorAll('.tab-item').forEach(el=>el.classList.remove('active'));
+  document.getElementById('tab'+tab.charAt(0).toUpperCase()+tab.slice(1))?.classList.add('active');
+  if (tab==='stats') renderStats();
+}
+
+/* ══════════════════════════════════════════
+   OVERLAY HELPERS
+══════════════════════════════════════════ */
+function handleOverlayClick(e, overlayId) {
+  if (e.target.id === overlayId) { e.currentTarget.remove(); }
+}
+function mountOverlay(tmplId) {
+  const frag = document.getElementById(tmplId).content.cloneNode(true);
+  document.body.appendChild(frag);
+}
+
+/* ══════════════════════════════════════════
+   CAMERA / IDENTIFY
+══════════════════════════════════════════ */
+function openCamera() {
+  identResult = null;
+  mountOverlay('tmpl-camera');
+}
+function closeCamera() {
+  document.getElementById('cameraOverlay')?.remove();
+}
+function retryCamera() {
+  document.getElementById('resultArea').innerHTML = '';
+  document.getElementById('nickArea').style.display = 'none';
+  document.getElementById('camImg').style.display = 'none';
+  document.getElementById('camPlaceholder').style.display = '';
+  document.getElementById('scanAnim').style.display = 'none';
+  document.getElementById('fileInput').value = '';
+  identResult = null;
+}
+function triggerFileInput() {
+  document.getElementById('fileInput').click();
+}
+function handleFile(e) {
+  const file = e.target.files?.[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = ev => {
+    const raw = ev.target.result;
+    resizeImage(raw, 800).then(resized => {
+      showPreview(resized);
+      identify(file);
+    });
+  };
+  reader.readAsDataURL(file);
+}
+
+function showPreview(dataUrl) {
+  const img = document.getElementById('camImg');
+  img.src = dataUrl;
+  img.style.display = 'block';
+  document.getElementById('camPlaceholder').style.display = 'none';
+  document.getElementById('scanAnim').style.display = '';
+}
+
+/* ── Resize helper ── */
+function resizeImage(dataUrl, maxDim) {
+  return new Promise(resolve => {
+    const img = new Image();
+    img.onload = () => {
+      const scale = Math.min(1, maxDim/Math.max(img.width,img.height));
+      const w = Math.round(img.width*scale), h = Math.round(img.height*scale);
+      const c = document.createElement('canvas');
+      c.width=w; c.height=h;
+      c.getContext('2d').drawImage(img,0,0,w,h);
+      resolve(c.toDataURL('image/jpeg',0.85));
+    };
+    img.src = dataUrl;
+  });
+}
+
+/* ── Call Pl@ntNet API ── */
+async function identify(file) {
+  showLoader();
+  try {
+    const form = new FormData();
+    form.append('images', file);
+    form.append('organs', 'auto');
+
+    const resp = await fetch(`${PLANTNET_URL}?api-key=${PLANTNET_API_KEY}&lang=ja&nb-results=3`, {
+      method:'POST', body:form,
+    });
+
+    document.getElementById('scanAnim').style.display = 'none';
+
+    if (!resp.ok) {
+      const err = await resp.json().catch(()=>({}));
+      throw new Error(err.message || `HTTP ${resp.status}`);
+    }
+
+    const data = await resp.json();
+    if (!data.results?.length) throw new Error('植物を識別できませんでした');
+
+    const top = data.results[0];
+    const jaName = top.species?.commonNames?.find(n=>n)||top.species?.scientificName||'不明の植物';
+    const sciName = top.species?.scientificName || '';
+    const score   = Math.round((top.score||0)*100);
+    const genus   = top.species?.genus?.scientificName || '';
+    const family  = top.species?.family?.scientificName || '';
+
+    // Estimate water interval from family/genus (heuristic)
+    const waterDays = estimateWater(family, genus, sciName);
+    const emoji     = pickEmoji(family, genus, sciName);
+    const notes     = buildNotes(jaName, sciName, family, genus, waterDays);
+    const sunlight  = estimateSun(family, genus);
+    const difficulty = estimateDifficulty(family, genus);
+
+    identResult = {
+      name: jaName,
+      species: sciName,
+      emoji, waterIntervalDays: waterDays, notes, sunlight, difficulty,
+      confidence: score,
+      genus, family,
+    };
+
+    showResult(identResult, data.results);
+    document.getElementById('nickArea').style.display = '';
+    document.getElementById('nickInput').value = jaName;
+
+  } catch(err) {
+    document.getElementById('scanAnim').style.display = 'none';
+    showError(err.message || '識別中にエラーが発生しました');
+  }
+}
+
+function showLoader() {
+  document.getElementById('resultArea').innerHTML = `
+    <div class="loader">
+      <div class="loader-dot" style="animation:pulse 1.2s ease-in-out 0s infinite"></div>
+      <div class="loader-dot" style="animation:pulse 1.2s ease-in-out .2s infinite"></div>
+      <div class="loader-dot" style="animation:pulse 1.2s ease-in-out .4s infinite"></div>
+    </div>
+    <p style="text-align:center;color:var(--c-text-3);font-size:13px;padding-bottom:16px">Pl@ntNet AIが識別中…</p>`;
+}
+
+function showResult(r, allResults) {
+  const otherHtml = allResults.slice(1,3).map(x=>
+    `<div class="rc-tag">候補: ${x.species?.scientificName||'?'} (${Math.round(x.score*100)}%)</div>`
+  ).join('');
+  document.getElementById('resultArea').innerHTML = `
+    <div style="display:flex;justify-content:center;margin:0 0 10px">
+      <div class="plantnet-credit">🤖 Pl@ntNet API（無料）で識別</div>
+    </div>
+    <div class="result-card">
+      <div class="rc-header">
+        <span class="rc-emoji">${r.emoji}</span>
+        <div>
+          <div class="rc-name">${r.name}</div>
+          <div class="rc-sci">${r.species}</div>
+        </div>
+        <div class="rc-conf">信頼度 ${r.confidence}%</div>
+      </div>
+      <p class="rc-desc">${r.notes}</p>
+      <div class="rc-tags">
+        <div class="rc-tag">💧 ${r.waterIntervalDays}日に1回</div>
+        <div class="rc-tag">☀️ ${r.sunlight}</div>
+        <div class="rc-tag">${r.difficulty}</div>
+        ${otherHtml}
+      </div>
+    </div>`;
+}
+
+function showError(msg) {
+  document.getElementById('resultArea').innerHTML = `
+    <div class="error-state">
+      <div class="ei">🌫️</div>
+      <h3>識別できませんでした</h3>
+      <p>${msg}<br>明るい場所で植物全体が写るよう撮影してください。</p>
+      <button class="primary-btn" style="width:auto;padding:12px 24px" onclick="retryCamera()">もう一度試す</button>
+    </div>`;
+}
+
+/* ── Heuristic helpers ── */
+function estimateWater(family, genus, sci) {
+  const s = (family+genus+sci).toLowerCase();
+  if (/(cactaceae|crassula|sedum|aloe|euphorb|agave|echeveria|haworthia)/.test(s)) return 21;
+  if (/(succulent|lithops|semperviv)/.test(s)) return 18;
+  if (/(orchid|bromeliaceae|tillandsia)/.test(s)) return 10;
+  if (/(fern|filicophyta|pteridophyta|asplenium)/.test(s)) return 4;
+  if (/(monstera|pothos|epipremnum|philodendron|syngonium)/.test(s)) return 7;
+  if (/(ficus|rubber|dracaena|sansevieria|snake)/.test(s)) return 10;
+  if (/(lavend|salvia|herb|mint|basil|rosemary)/.test(s)) return 5;
+  if (/(palm|palma|arecaceae)/.test(s)) return 10;
+  if (/(bamboo|bambus)/.test(s)) return 5;
+  if (/(rose|rosa|hibiscus|gardenia)/.test(s)) return 5;
+  return 7;
+}
+
+function pickEmoji(family, genus, sci) {
+  const s = (family+genus+sci).toLowerCase();
+  if (/(cactaceae|cactus)/.test(s)) return '🌵';
+  if (/(orchid)/.test(s)) return '🌸';
+  if (/(rose|rosa)/.test(s)) return '🌹';
+  if (/(sunflower|helianthus)/.test(s)) return '🌻';
+  if (/(bamboo|bambus)/.test(s)) return '🎍';
+  if (/(palm|arecaceae)/.test(s)) return '🌴';
+  if (/(herb|mint|basil|lavend)/.test(s)) return '🌿';
+  if (/(fern|asplenium)/.test(s)) return '🍃';
+  if (/(monstera|tropical)/.test(s)) return '🌿';
+  if (/(aloe|succulent|crassula)/.test(s)) return '🌱';
+  if (/(cherry|prunus|sakura)/.test(s)) return '🌸';
+  if (/(lemon|citrus)/.test(s)) return '🍋';
+  if (/(apple|malus)/.test(s)) return '🍎';
+  return '🪴';
+}
+
+function estimateSun(family, genus) {
+  const s = (family+genus).toLowerCase();
+  if (/(cactaceae|agave|succulent)/.test(s)) return '直射日光';
+  if (/(fern|asplenium|maranta)/.test(s)) return '日陰';
+  return '明るい日陰';
+}
+
+function estimateDifficulty(family, genus) {
+  const s = (family+genus).toLowerCase();
+  if (/(orchid|bonsai|carnivore|nepenthes|dionaea)/.test(s)) return '🔴 上級者向け';
+  if (/(cactaceae|succulen|sansevieria|pothos|epipremnum|monstera)/.test(s)) return '🟢 かんたん';
+  return '🟡 ふつう';
+}
+
+function buildNotes(name, sci, family, genus, waterDays) {
+  const sun = estimateSun(family, genus);
+  return `${name}（${sci}）。${sun}の環境を好みます。水やりは約${waterDays}日に1回が目安。土の表面が乾いたらたっぷり与えましょう。`;
+}
+
+/* ── Save plant ── */
+function savePlant() {
+  if (!identResult) return;
+  const nick = document.getElementById('nickInput').value.trim() || identResult.name;
+  const thumb = document.getElementById('camImg').src;
+
+  const plant = {
+    id: uid(),
+    name: nick,
+    species: identResult.species,
+    emoji: identResult.emoji,
+    imageDataUrl: thumb.startsWith('data:') ? thumb : null,
+    notes: identResult.notes,
+    sunlight: identResult.sunlight,
+    waterIntervalDays: identResult.waterIntervalDays,
+    lastWateredAt: Date.now(),
+    createdAt: Date.now(),
+    points: 0,
+  };
+
+  state.plants.unshift(plant);
+  save();
+  render();
+  closeCamera();
+  switchTab('home');
+}
+
+/* ══════════════════════════════════════════
+   DETAIL MODAL
+══════════════════════════════════════════ */
+function openDetail(id) {
+  selectedId = id;
+  const p = state.plants.find(x=>x.id===id);
+  if (!p) return;
+  mountOverlay('tmpl-detail');
+  populateDetail(p);
+}
+function closeDetail() {
+  document.getElementById('detailOverlay')?.remove();
+}
+
+function populateDetail(p) {
+  const d = dryness(p);
+  const thumb = p.imageDataUrl
+    ? `<img src="${p.imageDataUrl}" alt="">`
+    : `<span>${p.emoji}</span>`;
+  document.getElementById('detThumb').innerHTML = thumb;
+  document.getElementById('detName').textContent    = p.name;
+  document.getElementById('detSpecies').textContent = p.species;
+  document.getElementById('detLastDate').textContent= fmtDate(p.lastWateredAt);
+  document.getElementById('detLastAgo').textContent = agoLabel(p.lastWateredAt);
+  document.getElementById('detInterval').textContent= `${p.waterIntervalDays}日`;
+  document.getElementById('detPts').textContent     = (p.points||0)+' 💧';
+  document.getElementById('detNext').textContent    = d.daysUntil===0?'今日！':`約${d.daysUntil}日後`;
+
+  // Diagnosis
+  const diagEl = document.getElementById('detDiag');
+  diagEl.className = `diag-card diag-${d.status}`;
+  const segs=8, lit=Math.round(d.ratio*segs);
+  const meterColor = {ok:'#74c69d',warn:'#e9c46a',dry:'#e07a5f'}[d.status];
+  document.getElementById('detMeter').innerHTML =
+    Array.from({length:segs},(_,i)=>
+      `<div class="diag-seg" style="${i<lit?`background:${meterColor}`:''}"></div>`
+    ).join('');
+  document.getElementById('detMsg').textContent = d.msg;
+
+  document.getElementById('detNotes').textContent = p.notes||'—';
+  document.getElementById('detTags').innerHTML = [
+    p.sunlight && `<div class="notes-tag">☀️ ${p.sunlight}</div>`,
+    `<div class="notes-tag">💧 ${p.waterIntervalDays}日に1回</div>`,
+  ].filter(Boolean).join('');
+}
+
+/* ── Give water ── */
+function giveWater() {
+  const p = state.plants.find(x=>x.id===selectedId);
+  if (!p) return;
+
+  // Ripple effect
+  const btn = document.getElementById('detWaterBtn');
+  const r = document.createElement('div');
+  r.style.cssText = `position:absolute;width:40px;height:40px;border-radius:50%;left:50%;top:50%;margin:-20px 0 0 -20px;background:rgba(144,224,239,.45);animation:ripple .6s ease-out forwards;pointer-events:none`;
+  btn.appendChild(r);
+  setTimeout(()=>r.remove(), 700);
+
+  const prevPts = state.totalPoints;
+  p.lastWateredAt = Date.now();
+  p.points = (p.points||0) + 1;
+  state.totalPoints++;
+  save();
+  render();
+  populateDetail(p);
+
+  // Milestone check
+  const triggered = MILESTONES.find(m => prevPts < m.pts && state.totalPoints >= m.pts);
+  if (triggered && triggered.pts > state.lastMilestone) {
+    state.lastMilestone = triggered.pts;
+    save();
+    setTimeout(()=>showCeleb(triggered), 320);
+  }
+
+  // Emoji burst
+  ['💧','✨','💦','🌊'].forEach((em,i)=>{
+    setTimeout(()=>{
+      const el = document.createElement('div');
+      el.textContent = em;
+      el.style.cssText = `position:fixed;font-size:26px;left:${40+i*12}%;top:65%;z-index:999;pointer-events:none;transition:all 1s ease`;
+      document.body.appendChild(el);
+      requestAnimationFrame(()=>{
+        el.style.transform='translateY(-80px)'; el.style.opacity='0';
+        setTimeout(()=>el.remove(), 1000);
+      });
+    }, i*90);
+  });
+}
+
+/* ── Delete plant ── */
+function deletePlant() {
+  if (!selectedId) return;
+  if (!confirm('この植物を削除しますか？')) return;
+  state.plants = state.plants.filter(p=>p.id!==selectedId);
+  save();
+  render();
+  closeDetail();
+}
+
+/* ══════════════════════════════════════════
+   CELEBRATION
+══════════════════════════════════════════ */
+function showCeleb(milestone) {
+  mountOverlay('tmpl-celeb');
+  document.getElementById('celebEmoji').textContent = milestone.emoji;
+  document.getElementById('celebTitle').textContent = milestone.title;
+  document.getElementById('celebMsg').textContent   = milestone.msg;
+  document.getElementById('celebPts').textContent   = `🏆 合計 ${state.totalPoints} Water Points！`;
+  launchConfetti();
+}
+function closeCeleb() {
+  document.querySelector('.celeb-overlay')?.remove();
+}
+function launchConfetti() {
+  const colors=['#74c69d','#40916c','#b7e4c7','#e9c46a','#fff','#90e0ef','#f4a261'];
+  const c=document.getElementById('confetti');
+  c.innerHTML='';
+  for(let i=0;i<65;i++){
+    const el=document.createElement('div');
+    const isCircle=Math.random()>.5;
+    const sz=5+Math.random()*9;
+    el.style.cssText=`
+      position:absolute;
+      left:${Math.random()*100}%;
+      top:-12px;
+      width:${sz}px;height:${sz}px;
+      border-radius:${isCircle?'50%':'2px'};
+      background:${colors[~~(Math.random()*colors.length)]};
+      animation:confetti ${2+Math.random()*1.5}s ${Math.random()*.6}s ease-in forwards;
+    `;
+    c.appendChild(el);
+  }
+  setTimeout(()=>c.innerHTML='', 4500);
+}
+
+/* ══════════════════════════════════════════
+   DEMO DATA (first launch)
+══════════════════════════════════════════ */
+function addDemoPlants() {
+  const now = Date.now();
+  state.plants = [
+    { id:'demo1', name:'マイ・モンステラ',  species:'Monstera deliciosa', emoji:'🌿', imageDataUrl:null, notes:'熱帯原産の大型観葉植物。切れ込みの入った葉が美しい。週1回程度の水やりが適切。明るい日陰に置くのがベスト。', sunlight:'明るい日陰', waterIntervalDays:7,  lastWateredAt:now-3*864e5, createdAt:now-30*864e5, points:3 },
+    { id:'demo2', name:'砂漠のサボ',        species:'Cactaceae',          emoji:'🌵', imageDataUrl:null, notes:'乾燥に非常に強い多肉植物。土が完全に乾いてから水をあげましょう。月1〜2回が目安。', sunlight:'直射日光', waterIntervalDays:21, lastWateredAt:now-10*864e5, createdAt:now-60*864e5, points:0 },
+    { id:'demo3', name:'ポトちゃん',         species:'Epipremnum aureum', emoji:'🍃', imageDataUrl:null, notes:'丈夫で育てやすい人気の観葉植物。週1〜2回の水やりが適切。土の表面が乾いたらたっぷり与えましょう。', sunlight:'明るい日陰', waterIntervalDays:7,  lastWateredAt:now-864e5,   createdAt:now-14*864e5, points:5 },
+  ];
+  state.totalPoints = 8;
+}
+
+/* ══════════════════════════════════════════
+   MAIN RENDER
+══════════════════════════════════════════ */
+function render() {
+  renderPoints();
+  renderPlants();
+}
+
+/* ══════════════════════════════════════════
+   BOOT
+══════════════════════════════════════════ */
+load();
+if (state.plants.length === 0) {
+  addDemoPlants();
+  save();
+}
+render();
+
+/* ── Inline PWA manifest ── */
+const manifest = {
+  name:'植物日和 - Plant Watering App',
+  short_name:'植物日和',
+  start_url:'.',
+  display:'standalone',
+  background_color:'#0a1f12',
+  theme_color:'#0a1f12',
+  description:'植物の識別と水やり管理アプリ（Pl@ntNet無料API使用）',
+  icons:[
+    {src:'https://cdn.jsdelivr.net/npm/twemoji@14.0.2/assets/72x72/1f33f.png', sizes:'72x72', type:'image/png'},
+    {src:'https://cdn.jsdelivr.net/npm/twemoji@14.0.2/assets/72x72/1f33f.png', sizes:'192x192',type:'image/png'},
+  ]
+};
+const blob = new Blob([JSON.stringify(manifest)],{type:'application/manifest+json'});
+document.getElementById('manifestLink').href = URL.createObjectURL(blob);
+</script>
+</body>
+</html>
